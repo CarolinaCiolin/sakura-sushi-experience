@@ -95,7 +95,7 @@ function SectionHeading({ eyebrow, title }: { eyebrow: string; title: string }) 
   );
 }
 
-function Index() {
+export function Index() {
   return (
     <div className="min-h-screen overflow-x-clip bg-background">
       <header className="absolute inset-x-0 top-0 z-30">

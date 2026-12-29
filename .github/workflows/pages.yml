@@ -1,0 +1,52 @@
+name: Deploy Sakura Sushi to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Build static landing page
+        run: node node_modules/vite/bin/vite.js build --config vite.pages.config.ts
+      - name: Check static files
+        run: |
+          test -s dist-pages/index.html
+          test -s dist-pages/favicon.svg
+          find dist-pages/assets -name '*.css' | grep -q .
+          find dist-pages/assets -name '*.js' | grep -q .
+          test "$(find dist-pages/assets -name '*.jpg' | wc -l)" -ge 11
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
